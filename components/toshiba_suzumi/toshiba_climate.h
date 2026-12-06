@@ -270,11 +270,11 @@ class ToshibaClimateUart final : public PollingComponent, public climate::Climat
   size_t rx_len_ = 0;
   // Frame being sent. A long frame (the 247-byte 0x99 time sync) does not fit
   // the UART TX FIFO, so it goes out over several loop() passes instead of
-  // blocking loop() until the FIFO has taken all of it.
+  // blocking loop() until the FIFO has taken all of it. A UART without a TX
+  // buffer (ESP8266 software serial) gets the whole frame at once.
   std::array<uint8_t, TX_FRAME_MAX> tx_buf_{};
   size_t tx_len_ = 0;
   size_t tx_sent_ = 0;
-  uint32_t last_tx_write_ = 0;
   bool climate_changed_ = false;  // set by set_custom_*_() while parsing a frame
   CommandQueue<ToshibaCommand, COMMAND_QUEUE_SIZE> command_queue_;
   uint32_t last_command_timestamp_ = 0;
@@ -290,8 +290,13 @@ class ToshibaClimateUart final : public PollingComponent, public climate::Climat
   optional<uint8_t> raw_fan_;
   optional<uint8_t> raw_target_temp_;
   optional<uint8_t> raw_merit_;
-  // Set when the unit rejects 0xF8; later changes then use single Sets.
+  // Set when the unit rejects 0xF8 or does not answer it; later changes then use single Sets.
   bool bundle_rejected_ = false;
+  // Last 0xF8 sent and not yet answered: its fields are resent as single Sets
+  // if no reply comes within BUNDLE_REPLY_TIMEOUT.
+  bool bundle_pending_ = false;
+  uint32_t bundle_sent_at_ = 0;
+  uint8_t bundle_edt_[4] = {0, 0, 0, 0};
   select::Select *pwr_select_ = nullptr;
   select::Select *air_direction_select_ = nullptr;
   // Swing value of each option the select offers (set in setup()).
@@ -402,6 +407,7 @@ class ToshibaClimateUart final : public PollingComponent, public climate::Climat
   void send_cmd_(ToshibaCommandType cmd, uint8_t value);
   void send_bundle_(uint8_t mode, uint8_t temp, uint8_t fan, uint8_t merit);
   bool use_bundle_() const;
+  void on_bundle_failed_(bool no_reply);
   bool eight_deg_active_() const;
   void update_target_temperature_();
   void publish_special_mode_preset_(uint8_t merit);

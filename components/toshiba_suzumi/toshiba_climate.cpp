@@ -27,11 +27,30 @@ static const uint32_t KEEPALIVE_REPLY_TIMEOUT = 9000;
 // Counter is compared with 4; the fifth missing reply restarts the link.
 static const uint8_t KEEPALIVE_FAIL_LIMIT = 4;
 static const uint16_t KEEPALIVE_RECOVERY_DELAY = 1000;
+// How long to wait for the 0xF8 bundle reply before falling back to single Sets.
+// Units answer a Set within a few hundred ms.
+static const uint32_t BUNDLE_REPLY_TIMEOUT = 3000;
 
 namespace {
 
 // Frame hex dumps in the log show at most this many bytes.
 constexpr size_t LOG_HEX_MAX_BYTES = 64;
+
+// Diagnostic values for the log. The unit sends 127 for a temperature and 254+
+// for a load or current it has not measured (e.g. while the outdoor unit starts).
+const char *diag_temp_str(char *buf, size_t size, uint8_t raw) {
+  if (raw == 127)
+    return "n/a";
+  snprintf(buf, size, "%d", static_cast<int8_t>(raw));
+  return buf;
+}
+
+const char *diag_count_str(char *buf, size_t size, uint8_t raw) {
+  if (raw >= 254)
+    return "n/a";
+  snprintf(buf, size, "%u", raw);
+  return buf;
+}
 
 // Handshake frames, sent in this order with a 2 s pause before the last two.
 constexpr uint8_t HANDSHAKE_0[] = {2, 255, 255, 0, 0, 0, 0, 2};
@@ -189,6 +208,11 @@ void ToshibaClimateUart::send_to_uart_(const ToshibaCommand &command, uint32_t n
     this->keepalive_fn_ = this->tx_buf_[4];
     this->keepalive_sent_at_ = now;
   }
+  if (command.kind == CommandKind::SET && command.cmd == ToshibaCommandType::BUNDLE) {
+    this->bundle_pending_ = true;
+    this->bundle_sent_at_ = now;
+    std::copy(command.edt, command.edt + sizeof(this->bundle_edt_), this->bundle_edt_);
+  }
   ESP_LOGV_HEX(TAG, this->tx_buf_.data(), this->tx_len_, LOG_HEX_MAX_BYTES, "Sending: [%s]");
   this->write_pending_tx_(now);
 }
@@ -196,17 +220,23 @@ void ToshibaClimateUart::send_to_uart_(const ToshibaCommand &command, uint32_t n
 /**
  * Write as much of the pending frame as the UART takes without blocking.
  * Short frames go out at once; the rest of a long one in later loop() passes.
+ *
+ * A UART that cannot tell its free TX room (SIZE_MAX, e.g. ESP8266 software
+ * serial, which bit-bangs each byte synchronously) gets the whole frame at
+ * once. Paced writes would split it into pieces of one loop interval of line
+ * time (15 bytes at 9600 baud and 16 ms), and the unit drops a frame with a
+ * gap inside: an 18-byte 0xF8 bundle or a clock frame was never answered.
  */
 void ToshibaClimateUart::write_pending_tx_(uint32_t now) {
   if (!this->tx_busy_())
     return;
-  const size_t room = this->parent_->paced_write_room(this->last_tx_write_);
-  const size_t len = std::min(room, this->tx_len_ - this->tx_sent_);
+  const size_t remaining = this->tx_len_ - this->tx_sent_;
+  const size_t room = this->parent_->available_for_write();
+  const size_t len = room == SIZE_MAX ? remaining : std::min(room, remaining);
   if (len == 0)
     return;
   this->write_array(this->tx_buf_.data() + this->tx_sent_, len);
   this->tx_sent_ += len;
-  this->last_tx_write_ = now;
   // The pause before the next command counts from the end of the frame.
   this->last_command_timestamp_ = now;
 }
@@ -401,6 +431,33 @@ bool ToshibaClimateUart::use_bundle_() const {
   return (this->unit_profile_ == 2 || this->unit_profile_ == 3) && !this->bundle_rejected_ &&
          this->raw_mode_.has_value() && this->raw_fan_.has_value() && this->raw_target_temp_.has_value() &&
          this->raw_merit_.has_value();
+}
+
+/**
+ * The unit rejected the last 0xF8 or did not answer it. Later changes use
+ * single Sets, and the values of that bundle (which carries the full wanted
+ * state) are sent again as single Sets: merit before the setpoint, so the
+ * unit reads the setpoint in the right mode.
+ */
+void ToshibaClimateUart::on_bundle_failed_(bool no_reply) {
+  this->bundle_pending_ = false;
+  if (!this->bundle_rejected_) {
+    ESP_LOGW(TAG, "Unit %s the 0xF8 bundle; using single Sets from now on", no_reply ? "did not answer" : "rejected");
+    this->bundle_rejected_ = true;
+  }
+  // A newer bundle still queued carries the full state and gets its own fallback.
+  for (size_t i = 0; i < this->command_queue_.size(); i++) {
+    const auto &queued = this->command_queue_[i];
+    if (queued.kind == CommandKind::SET && queued.cmd == ToshibaCommandType::BUNDLE)
+      return;
+  }
+  const uint8_t *edt = this->bundle_edt_;
+  ESP_LOGV(TAG, "Resending bundle as single Sets: mode=0x%02X temp=%d fan=0x%02X merit=0x%02X", edt[0], edt[1],
+           edt[2], edt[3]);
+  this->send_cmd_(ToshibaCommandType::MODE, edt[0]);
+  this->send_cmd_(ToshibaCommandType::FAN, edt[2]);
+  this->send_cmd_(ToshibaCommandType::SPECIAL_MODE, edt[3]);
+  this->send_cmd_(ToshibaCommandType::TARGET_TEMP, edt[1]);
 }
 
 bool ToshibaClimateUart::eight_deg_active_() const {
@@ -810,6 +867,8 @@ void ToshibaClimateUart::recover_link_() {
   this->command_queue_.clear();
   this->rx_len_ = 0;
   this->keepalive_pending_ = false;
+  // A dead link is not the unit refusing 0xF8.
+  this->bundle_pending_ = false;
   this->status_init_started_ = false;
   // The unit may have lost power (and its clock); sync again once the link is up.
   this->time_synced_ = false;
@@ -946,6 +1005,10 @@ void ToshibaClimateUart::process_command_queue_() {
   if (this->keepalive_pending_ && now - this->keepalive_sent_at_ > KEEPALIVE_REPLY_TIMEOUT) {
     if (this->note_keepalive_result_(false))
       return;
+  }
+
+  if (this->bundle_pending_ && !this->tx_busy_() && now - this->bundle_sent_at_ > BUNDLE_REPLY_TIMEOUT) {
+    this->on_bundle_failed_(true);
   }
 
   // when there is no RX message and there is a command to send
@@ -1142,16 +1205,8 @@ void ToshibaClimateUart::parse_response_(const uint8_t *data, size_t len) {
                    prop.epc, cn, fn);
       if (this->keepalive_reply_matches_(cn, fn, prop.epc))
         this->note_keepalive_result_(false);
-      if (prop.epc == static_cast<uint8_t>(ToshibaCommandType::BUNDLE) && !this->bundle_rejected_) {
-        // Not expected on profile 2/3, but if a unit refuses the bundle, use
-        // single Sets from now on and re-read the state it did not apply.
-        ESP_LOGW(TAG, "Unit rejected the 0xF8 bundle; using single Sets from now on");
-        this->bundle_rejected_ = true;
-        this->request_data_(ToshibaCommandType::MODE);
-        this->request_data_(ToshibaCommandType::SPECIAL_MODE);
-        this->request_data_(ToshibaCommandType::TARGET_TEMP);
-        this->request_data_(ToshibaCommandType::FAN);
-      }
+      if (prop.epc == static_cast<uint8_t>(ToshibaCommandType::BUNDLE) && this->bundle_pending_)
+        this->on_bundle_failed_(false);
 #ifdef USE_TIME
       if (prop.epc == static_cast<uint8_t>(ToshibaCommandType::SCHEDULE_PROGRAM) ||
           prop.epc == static_cast<uint8_t>(ToshibaCommandType::CLOCK_SET))
@@ -1166,6 +1221,8 @@ void ToshibaClimateUart::parse_response_(const uint8_t *data, size_t len) {
   if (prop.edt_len == 0) {
     // Set reply: EPC echoed without data.
     ESP_LOGV(TAG, "Property ACK EPC=0x%02X CN=0x%02X FN=0x%02X", prop.epc, cn, fn);
+    if (prop.epc == static_cast<uint8_t>(ToshibaCommandType::BUNDLE))
+      this->bundle_pending_ = false;
 #ifdef USE_TIME
     if (prop.epc == static_cast<uint8_t>(ToshibaCommandType::SCHEDULE_PROGRAM) ||
         prop.epc == static_cast<uint8_t>(ToshibaCommandType::CLOCK_SET))
@@ -1464,9 +1521,16 @@ void ToshibaClimateUart::parse_response_(const uint8_t *data, size_t len) {
         ESP_LOGW(TAG, "ODU status EDT too short (%u)", static_cast<unsigned>(edt_len));
         break;
       }
-      // Raw values in one line; 127 (temperatures) and 254+ (load, current) mean not measured.
-      ESP_LOGD(TAG, "ODU status: Td=%d Ts=%d Te=%d load=%u (%.1f %%) Iac=%u A", static_cast<int8_t>(edt[0]),
-               static_cast<int8_t>(edt[1]), static_cast<int8_t>(edt[2]), edt[3], edt[3] / 1.7f, edt[6]);
+      // All values in one line; "n/a" where the unit has not measured them.
+      char td[8], ts[8], te[8], load[24], iac[8];
+      if (edt[3] < 254) {
+        snprintf(load, sizeof(load), "%u (%.1f %%)", edt[3], edt[3] / 1.7f);
+      } else {
+        snprintf(load, sizeof(load), "n/a");
+      }
+      ESP_LOGD(TAG, "ODU status: Td=%s Ts=%s Te=%s load=%s Iac=%s A", diag_temp_str(td, sizeof(td), edt[0]),
+               diag_temp_str(ts, sizeof(ts), edt[1]), diag_temp_str(te, sizeof(te), edt[2]), load,
+               diag_count_str(iac, sizeof(iac), edt[6]));
       if (this->cdu_td_temp_sensor_ != nullptr) {
         int8_t val = static_cast<int8_t>(edt[0]);
         if (val != 127) {
@@ -1514,9 +1578,10 @@ void ToshibaClimateUart::parse_response_(const uint8_t *data, size_t len) {
         ESP_LOGW(TAG, "IDU status EDT too short (%u)", static_cast<unsigned>(edt_len));
         break;
       }
-      // Raw values in one line; 127 (temperatures) means not measured.
-      ESP_LOGD(TAG, "IDU status: Tc=%d Tcj=%d fan=%u", static_cast<int8_t>(edt[0]), static_cast<int8_t>(edt[1]),
-               edt[2]);
+      // All values in one line; "n/a" where the unit has not measured them.
+      char tc[8], tcj[8];
+      ESP_LOGD(TAG, "IDU status: Tc=%s Tcj=%s fan=%u", diag_temp_str(tc, sizeof(tc), edt[0]),
+               diag_temp_str(tcj, sizeof(tcj), edt[1]), edt[2]);
       if (this->fcu_tc_temp_sensor_ != nullptr) {
         int8_t val = static_cast<int8_t>(edt[0]);
         if (val != 127) {
