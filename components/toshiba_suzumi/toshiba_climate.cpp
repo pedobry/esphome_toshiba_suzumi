@@ -36,6 +36,22 @@ namespace {
 // Frame hex dumps in the log show at most this many bytes.
 constexpr size_t LOG_HEX_MAX_BYTES = 64;
 
+// Diagnostic values for the log. The unit sends 127 for a temperature and 254+
+// for a load or current it has not measured (e.g. while the outdoor unit starts).
+const char *diag_temp_str(char *buf, size_t size, uint8_t raw) {
+  if (raw == 127)
+    return "n/a";
+  snprintf(buf, size, "%d", static_cast<int8_t>(raw));
+  return buf;
+}
+
+const char *diag_count_str(char *buf, size_t size, uint8_t raw) {
+  if (raw >= 254)
+    return "n/a";
+  snprintf(buf, size, "%u", raw);
+  return buf;
+}
+
 // Handshake frames, sent in this order with a 2 s pause before the last two.
 constexpr uint8_t HANDSHAKE_0[] = {2, 255, 255, 0, 0, 0, 0, 2};
 constexpr uint8_t HANDSHAKE_1[] = {2, 255, 255, 1, 0, 0, 1, 2, 254};
@@ -1505,9 +1521,16 @@ void ToshibaClimateUart::parse_response_(const uint8_t *data, size_t len) {
         ESP_LOGW(TAG, "ODU status EDT too short (%u)", static_cast<unsigned>(edt_len));
         break;
       }
-      // Raw values in one line; 127 (temperatures) and 254+ (load, current) mean not measured.
-      ESP_LOGD(TAG, "ODU status: Td=%d Ts=%d Te=%d load=%u (%.1f %%) Iac=%u A", static_cast<int8_t>(edt[0]),
-               static_cast<int8_t>(edt[1]), static_cast<int8_t>(edt[2]), edt[3], edt[3] / 1.7f, edt[6]);
+      // All values in one line; "n/a" where the unit has not measured them.
+      char td[8], ts[8], te[8], load[24], iac[8];
+      if (edt[3] < 254) {
+        snprintf(load, sizeof(load), "%u (%.1f %%)", edt[3], edt[3] / 1.7f);
+      } else {
+        snprintf(load, sizeof(load), "n/a");
+      }
+      ESP_LOGD(TAG, "ODU status: Td=%s Ts=%s Te=%s load=%s Iac=%s A", diag_temp_str(td, sizeof(td), edt[0]),
+               diag_temp_str(ts, sizeof(ts), edt[1]), diag_temp_str(te, sizeof(te), edt[2]), load,
+               diag_count_str(iac, sizeof(iac), edt[6]));
       if (this->cdu_td_temp_sensor_ != nullptr) {
         int8_t val = static_cast<int8_t>(edt[0]);
         if (val != 127) {
@@ -1555,9 +1578,10 @@ void ToshibaClimateUart::parse_response_(const uint8_t *data, size_t len) {
         ESP_LOGW(TAG, "IDU status EDT too short (%u)", static_cast<unsigned>(edt_len));
         break;
       }
-      // Raw values in one line; 127 (temperatures) means not measured.
-      ESP_LOGD(TAG, "IDU status: Tc=%d Tcj=%d fan=%u", static_cast<int8_t>(edt[0]), static_cast<int8_t>(edt[1]),
-               edt[2]);
+      // All values in one line; "n/a" where the unit has not measured them.
+      char tc[8], tcj[8];
+      ESP_LOGD(TAG, "IDU status: Tc=%s Tcj=%s fan=%u", diag_temp_str(tc, sizeof(tc), edt[0]),
+               diag_temp_str(tcj, sizeof(tcj), edt[1]), edt[2]);
       if (this->fcu_tc_temp_sensor_ != nullptr) {
         int8_t val = static_cast<int8_t>(edt[0]);
         if (val != 127) {

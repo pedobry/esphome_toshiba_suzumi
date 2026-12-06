@@ -14,6 +14,11 @@ Fixes for ESP8266 with a software UART (issue #77).
   values are sent again as single Sets, and later changes use single Sets.
   Before, a bundle without a reply was lost.
 
+* The IDU / ODU status DEBUG lines show "n/a" for values the unit has not
+  measured (127 for temperatures, 254+ for load and current) instead of the
+  raw bytes, e.g. "load=254 (149.4 %)" right after a restart. These values
+  were already not published to the sensors.
+
 ***
 Nov 18th 2026
 
