@@ -390,7 +390,7 @@ If your unit has the "8°C operation" (frost protection, FrostGuard), the range 
 - a target temperature of 17°C or more turns it off,
 - selecting the "8 degrees" preset sets 8°C, leaving it sets 20°C (unless the current target already fits the new mode).
 
-The setpoint and the special mode are always sent together, so the unit never keeps an 8 °C mode setpoint (temperature + 16 on the wire) after the mode changes. On units that report a feature mask they go out in one `0xF8` frame (mode, setpoint, fan and special mode).
+The setpoint and the special mode are always sent together, so the unit never keeps an 8 °C mode setpoint (temperature + 16 on the wire) after the mode changes. On units that report a feature mask they go out in one `0xF8` frame (mode, setpoint, fan and special mode). If the unit does not answer that frame, the component sends the values as single commands from then on.
 
 ### Air direction
 

@@ -1,4 +1,20 @@
 ***
+Dec 6th 2026
+
+Fixes for ESP8266 with a software UART (issue #77).
+
+* On a UART without a TX buffer (ESP8266 software serial, e.g. GPIO12/14)
+  each frame is written at once again. Since Nov 18th frames longer than
+  15 bytes were split over two loop() passes there, and the unit dropped the
+  frame with the gap: the 0xF8 bundle (mode, setpoint, fan, preset) and the
+  0x98 / 0x99 time sync were never answered. On such a UART the 247-byte 0x99
+  frame blocks loop() for about 0.26 s again, as before Nov 18th.
+
+* If the unit does not answer a 0xF8 bundle within 3 s (or rejects it), its
+  values are sent again as single Sets, and later changes use single Sets.
+  Before, a bundle without a reply was lost.
+
+***
 Nov 18th 2026
 
 Compatibility with ESPHome 2026.11 and ESPHome coding standards.
