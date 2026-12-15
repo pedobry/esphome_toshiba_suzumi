@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" font-family="Helvetica, Arial, sans-serif">
+<rect width="1200" height="800" fill="#ffffff"/>
+<text x="600.0" y="46" font-size="28" font-weight="bold" fill="#111" text-anchor="middle">CN22 → level shifter → Wemos D1 mini</text>
+<text x="600.0" y="76" font-size="15" font-weight="normal" fill="#555" text-anchor="middle">UART 9600 baud, 8E1 · tx_pin: 13 (D7), rx_pin: 12 (D6) · all CN22 signals are 5 V</text>
+<text x="50" y="135" font-size="18" font-weight="bold" fill="#111" text-anchor="start">AC unit, CN22</text>
+<rect x="40" y="150" width="260" height="470" rx="10" fill="#f2efe6" stroke="#555" stroke-width="2"/>
+<rect x="64" y="188" width="44" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="86" y="217" font-size="20" font-weight="bold" fill="#111" text-anchor="middle">1</text>
+<text x="128" y="210" font-size="18" font-weight="bold" fill="#111" text-anchor="start">AC RX</text>
+<text x="128" y="230" font-size="13" font-weight="normal" fill="#666" text-anchor="start">input</text>
+<rect x="64" y="278" width="44" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="86" y="307" font-size="20" font-weight="bold" fill="#111" text-anchor="middle">2</text>
+<text x="128" y="306" font-size="18" font-weight="bold" fill="#111" text-anchor="start">GND</text>
+<rect x="64" y="368" width="44" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="86" y="397" font-size="20" font-weight="bold" fill="#111" text-anchor="middle">3</text>
+<text x="128" y="396" font-size="18" font-weight="bold" fill="#111" text-anchor="start">+5 V</text>
+<rect x="64" y="458" width="44" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="86" y="487" font-size="20" font-weight="bold" fill="#111" text-anchor="middle">4</text>
+<text x="128" y="480" font-size="18" font-weight="bold" fill="#111" text-anchor="start">AC TX</text>
+<text x="128" y="500" font-size="13" font-weight="normal" fill="#666" text-anchor="start">output</text>
+<rect x="64" y="548" width="44" height="44" rx="6" fill="#ddd" stroke="#333" stroke-width="2"/>
+<text x="86" y="577" font-size="20" font-weight="bold" fill="#777" text-anchor="middle">5</text>
+<text x="128" y="576" font-size="18" font-weight="bold" fill="#d62828" text-anchor="start">do not use</text>
+<text x="50" y="645" font-size="13" font-weight="normal" fill="#555" text-anchor="start">Pin numbers, not wire colours:</text>
+<text x="50" y="663" font-size="13" font-weight="normal" fill="#555" text-anchor="start">the colours differ between units.</text>
+<rect x="470" y="150" width="290" height="470" rx="10" fill="#2150a8"/>
+<text x="615.0" y="178" font-size="14" font-weight="normal" fill="#cfdcff" text-anchor="middle">4-channel, bidirectional (BSS138)</text>
+<text x="500" y="217" font-size="20" font-weight="bold" fill="#fff" text-anchor="start">HV1</text>
+<text x="730" y="217" font-size="20" font-weight="bold" fill="#fff" text-anchor="end">LV1</text>
+<text x="500" y="307" font-size="20" font-weight="bold" fill="#fff" text-anchor="start">GND</text>
+<text x="730" y="307" font-size="20" font-weight="bold" fill="#fff" text-anchor="end">GND</text>
+<text x="500" y="397" font-size="20" font-weight="bold" fill="#fff" text-anchor="start">HV</text>
+<text x="730" y="397" font-size="20" font-weight="bold" fill="#fff" text-anchor="end">LV</text>
+<text x="500" y="487" font-size="20" font-weight="bold" fill="#fff" text-anchor="start">HV2</text>
+<text x="730" y="487" font-size="20" font-weight="bold" fill="#fff" text-anchor="end">LV2</text>
+<text x="615.0" y="396" font-size="13" font-weight="normal" fill="#cfdcff" text-anchor="middle">5 V side ↔ 3.3 V side</text>
+<text x="500" y="560" font-size="15" font-weight="normal" fill="#9fb4e6" text-anchor="start">HV3 / HV4 unused</text>
+<text x="615.0" y="600" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">level shifter</text>
+<rect x="900" y="150" width="260" height="580" rx="10" fill="#2150a8"/>
+<rect x="900" y="150" width="260" height="34" rx="10" fill="#c8ad4a"/>
+<rect x="900" y="170" width="260" height="14" fill="#c8ad4a"/>
+<text x="1030.0" y="173" font-size="14" font-weight="normal" fill="#333" text-anchor="middle">antenna</text>
+<text x="926" y="217" font-size="20" font-weight="bold" fill="#fff" text-anchor="start">D7</text>
+<text x="990" y="216" font-size="14" font-weight="normal" fill="#cfdcff" text-anchor="start">GPIO13, UART TX</text>
+<text x="926" y="307" font-size="20" font-weight="bold" fill="#fff" text-anchor="start">G</text>
+<text x="926" y="397" font-size="20" font-weight="bold" fill="#fff" text-anchor="start">3V3</text>
+<text x="990" y="396" font-size="14" font-weight="normal" fill="#cfdcff" text-anchor="start">to LV</text>
+<text x="926" y="487" font-size="20" font-weight="bold" fill="#fff" text-anchor="start">D6</text>
+<text x="990" y="486" font-size="14" font-weight="normal" fill="#cfdcff" text-anchor="start">GPIO12, UART RX</text>
+<text x="926" y="687" font-size="20" font-weight="bold" fill="#fff" text-anchor="start">5V</text>
+<text x="990" y="686" font-size="14" font-weight="normal" fill="#cfdcff" text-anchor="start">5 V from the AC</text>
+<text x="1030.0" y="590" font-size="24" font-weight="bold" fill="#fff" text-anchor="middle">Wemos D1 mini</text>
+<text x="1030.0" y="616" font-size="15" font-weight="normal" fill="#cfdcff" text-anchor="middle">ESP8266</text>
+<line x1="300" y1="210" x2="470" y2="210" stroke="#7b3fe4" stroke-width="6" stroke-linecap="round"/>
+<line x1="300" y1="300" x2="470" y2="300" stroke="#333333" stroke-width="6" stroke-linecap="round"/>
+<line x1="300" y1="390" x2="470" y2="390" stroke="#d62828" stroke-width="6" stroke-linecap="round"/>
+<line x1="300" y1="480" x2="470" y2="480" stroke="#0a8f8f" stroke-width="6" stroke-linecap="round"/>
+<line x1="760" y1="210" x2="900" y2="210" stroke="#7b3fe4" stroke-width="6" stroke-linecap="round"/>
+<line x1="760" y1="300" x2="900" y2="300" stroke="#333333" stroke-width="6" stroke-linecap="round"/>
+<line x1="760" y1="390" x2="900" y2="390" stroke="#f28c28" stroke-width="6" stroke-linecap="round"/>
+<line x1="760" y1="480" x2="900" y2="480" stroke="#0a8f8f" stroke-width="6" stroke-linecap="round"/>
+<polyline points="430,390 430,680 900,680" fill="none" stroke="#d62828" stroke-width="6" stroke-linejoin="round"/>
+<circle cx="430" cy="390" r="10" fill="#d62828"/>
+<text x="446" y="646" font-size="16" font-weight="bold" fill="#d62828" text-anchor="start">+5 V also to the ESP</text>
+<text x="446" y="666" font-size="14" font-weight="normal" fill="#d62828" text-anchor="start">(the ESP is powered by the AC unit)</text>
+<line x1="300" y1="570" x2="350" y2="570" stroke="#999" stroke-width="5" stroke-linecap="round"/>
+<line x1="340" y1="558" x2="364" y2="582" stroke="#d62828" stroke-width="5" stroke-linecap="round"/>
+<line x1="340" y1="582" x2="364" y2="558" stroke="#d62828" stroke-width="5" stroke-linecap="round"/>
+<text x="306" y="606" font-size="15" font-weight="bold" fill="#d62828" text-anchor="start">not connected</text>
+<text x="385.0" y="196" font-size="14" font-weight="normal" fill="#333" text-anchor="middle">AC RX</text>
+<text x="385.0" y="466" font-size="14" font-weight="normal" fill="#333" text-anchor="middle">AC TX</text>
+<text x="830.0" y="196" font-size="14" font-weight="normal" fill="#333" text-anchor="middle">ESP TX → AC RX</text>
+<text x="830.0" y="466" font-size="14" font-weight="normal" fill="#333" text-anchor="middle">AC TX → ESP RX</text>
+<circle cx="300" cy="210" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="300" cy="300" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="300" cy="390" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="300" cy="480" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="300" cy="570" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="470" cy="210" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="760" cy="210" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="900" cy="210" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="470" cy="300" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="760" cy="300" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="900" cy="300" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="470" cy="390" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="760" cy="390" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="900" cy="390" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="470" cy="480" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="760" cy="480" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="900" cy="480" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<circle cx="900" cy="680" r="7" fill="#ccc" stroke="#555" stroke-width="2"/>
+<text x="600.0" y="770" font-size="14" font-weight="normal" fill="#555" text-anchor="middle">Pins drawn in logical order, not in their physical position. Follow the labels printed on the boards.</text>
+</svg>

@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="430" viewBox="0 0 760 430" font-family="Helvetica, Arial, sans-serif">
+  <rect width="760" height="430" fill="#ffffff"/>
+
+  <text x="380" y="34" text-anchor="middle" font-size="20" font-weight="bold" fill="#111">CN22, 5-pin (JST PA 2.0 mm)</text>
+  <text x="380" y="56" text-anchor="middle" font-size="13" fill="#555">Pin 1 is marked on the board or the housing with "1" or ▲. Go by pin number, not by wire colour.</text>
+
+  <!-- housing -->
+  <rect x="190" y="92" width="460" height="74" rx="6" fill="#f2efe6" stroke="#333" stroke-width="2"/>
+  <!-- latch -->
+  <rect x="370" y="80" width="100" height="12" rx="3" fill="#e2ddd0" stroke="#333" stroke-width="2"/>
+
+  <!-- pin 1 marker -->
+  <polygon points="250,104 242,118 258,118" fill="#d62828"/>
+
+  <!-- cavities -->
+  <g stroke="#333" stroke-width="2">
+    <rect x="232" y="124" width="36" height="30" rx="3" fill="#d62828" fill-opacity="0.15"/>
+    <rect x="322" y="124" width="36" height="30" rx="3" fill="#fff"/>
+    <rect x="412" y="124" width="36" height="30" rx="3" fill="#fff"/>
+    <rect x="502" y="124" width="36" height="30" rx="3" fill="#fff"/>
+    <rect x="592" y="124" width="36" height="30" rx="3" fill="#ddd"/>
+  </g>
+  <g font-size="18" font-weight="bold" text-anchor="middle">
+    <text x="250" y="145" fill="#d62828">1</text>
+    <text x="340" y="145" fill="#111">2</text>
+    <text x="430" y="145" fill="#111">3</text>
+    <text x="520" y="145" fill="#111">4</text>
+    <text x="610" y="145" fill="#777">5</text>
+  </g>
+
+  <!-- row labels -->
+  <g font-size="13" fill="#333" text-anchor="end">
+    <text x="170" y="204">Function</text>
+    <text x="170" y="254">Pink/blue cable</text>
+    <text x="170" y="304">Other cable</text>
+    <text x="170" y="320" fill="#777" font-size="11">(e.g. Shorai Edge, #78)</text>
+    <text x="170" y="364">ESP side</text>
+  </g>
+
+  <!-- functions -->
+  <g font-size="14" font-weight="bold" text-anchor="middle" fill="#111">
+    <text x="250" y="204">AC RX</text>
+    <text x="340" y="204">GND</text>
+    <text x="430" y="204">+5 V</text>
+    <text x="520" y="204">AC TX</text>
+    <text x="610" y="204" fill="#d62828">do NOT use</text>
+  </g>
+
+  <!-- pink/blue cable colours -->
+  <g stroke="#333" stroke-width="1">
+    <rect x="226" y="232" width="48" height="16" rx="3" fill="#1e6fd9"/>
+    <rect x="316" y="232" width="48" height="16" rx="3" fill="#e05aa0"/>
+    <rect x="406" y="232" width="48" height="16" rx="3" fill="#111"/>
+    <rect x="496" y="232" width="48" height="16" rx="3" fill="#fff"/>
+    <rect x="586" y="232" width="48" height="16" rx="3" fill="#e05aa0"/>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#333">
+    <text x="250" y="264">blue</text>
+    <text x="340" y="264">pink</text>
+    <text x="430" y="264">black</text>
+    <text x="520" y="264">white</text>
+    <text x="610" y="264">pink</text>
+  </g>
+
+  <!-- WRE-T00AJ10 cable colours -->
+  <g stroke="#333" stroke-width="1">
+    <rect x="226" y="282" width="48" height="16" rx="3" fill="#111"/>
+    <rect x="316" y="282" width="48" height="16" rx="3" fill="#1f9d3a"/>
+    <rect x="406" y="282" width="48" height="16" rx="3" fill="#d62828"/>
+    <rect x="496" y="282" width="48" height="16" rx="3" fill="#1e6fd9"/>
+    <rect x="586" y="282" width="48" height="16" rx="3" fill="#e3b505"/>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#333">
+    <text x="250" y="314">black</text>
+    <text x="340" y="314">green</text>
+    <text x="430" y="314">red</text>
+    <text x="520" y="314">blue</text>
+    <text x="610" y="314">yellow</text>
+  </g>
+
+  <!-- ESP side -->
+  <g font-size="12" text-anchor="middle" fill="#111">
+    <text x="250" y="358">ESP TX</text>
+    <text x="250" y="373" fill="#555">(via level shifter)</text>
+    <text x="340" y="364">GND</text>
+    <text x="430" y="358">5V / Vin</text>
+    <text x="430" y="373" fill="#555">+ shifter HV</text>
+    <text x="520" y="358">ESP RX</text>
+    <text x="520" y="373" fill="#555">(via level shifter)</text>
+    <text x="610" y="364" fill="#d62828">–</text>
+  </g>
+
+  <text x="380" y="412" text-anchor="middle" font-size="12" fill="#555">Check with a multimeter, unit powered: pins 1, 3 and 4 read 5 V against pin 2, pin 5 reads 0 V.</text>
+</svg>

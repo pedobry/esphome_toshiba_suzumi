@@ -58,8 +58,9 @@ button:
 api:
   encryption:
     key: !secret ha_enc_key
-  # Each connection takes memory, which is short on an ESP8266
-  max_connections: 2
+  # Each connection takes memory, which is short on an ESP8266.
+  # Home Assistant takes one, every open ESPHome log window another.
+  max_connections: 3
 
 # Do not add web_server on an ESP8266: it takes too much memory and the
 # Wi-Fi stack then crashes (see README, ESP8266 section).

@@ -31,6 +31,8 @@ This component use ESPHome UART to connect with Toshiba AC and communicates dire
 - [Energy and power](#energy-and-power)
   - [Native energy and power monitoring](#native-energy-and-power-monitoring)
   - [Estimating power from compressor load](#estimating-power-from-compressor-load)
+- [Troubleshooting](#troubleshooting)
+  - [No communication with the unit](#no-communication-with-the-unit)
 - [Reporting an issue](#reporting-an-issue)
 - [Protocol analysis](#protocol-analysis)
 - [Links](#links)
@@ -74,7 +76,7 @@ Newer units: Shorai Curve RAS-B10P2KVSG, RAS-B13P2KVSG (built-in module WRE-T00B
 ## Hardware
 
 > 🛑  **Warning: Wrong wiring or a short can damage the board of the AC unit.**
-> - **Do not connect pin 5** (the outermost pink wire) to anything.
+> - **Do not connect pin 5** (the outermost wire: pink on the pink/blue cable, yellow on the black/green/red cable) to anything.
 > - Connect and disconnect the ESP only while the AC unit is **disconnected from mains power**.
 > - Double-check the wiring before you power the unit again.
 
@@ -85,17 +87,19 @@ Newer units: Shorai Curve RAS-B10P2KVSG, RAS-B13P2KVSG (built-in module WRE-T00B
 
 ### Pinout
 
-AC unit has a wifi connector CN22 with an extension cable, usually with pink and blue colors (see the schema below).
+AC unit has a wifi connector CN22 with an extension cable. The wire colours differ between units, even of the same model and with the same Wi-Fi module (probably by the market the unit was made for): most cables are pink and blue, some are black, green, red, blue and yellow (a Shorai Edge RAS-B13J2KVSG-E, [#78](https://github.com/pedobry/esphome_toshiba_suzumi/issues/78)). **Go by the pin number, not by the colour.** Pin 1 is marked on the board or the connector housing. To check, measure with the unit powered: pins 1, 3 and 4 read 5 V against pin 2, pin 5 reads 0 V.
+
+<p align="center"><img src="images/cn22-5pin-pinout.svg" width="80%"></p>
 
 <p align="center">
 
-|pin number| color | ESP32 pin  |ESP8266 pin|
-|----------|-------|------------|-----------|
-|    1     |🟦 blue  | 33 (TX)    | GPIO13 / D7 (TX) |
-|    2     |🟪 pink  | GND        | GND       |
-|    3     |⬛️ black | \+5V (Vin) | \+5V (5V pin) |
-|    4     |⬜️ white | 32 (RX)    | GPIO12 / D6 (RX) |
-|    5     |🟪 pink  | **do NOT use** | **do NOT use** |
+|pin number| function | color (pink/blue cable) | color (other cable) | ESP32 pin  |ESP8266 pin|
+|----------|----------|-------------------------|---------------------|------------|-----------|
+|    1     | AC RX    |🟦 blue  |⬛️ black  | 33 (TX)    | GPIO13 / D7 (TX) |
+|    2     | GND      |🟪 pink  |🟩 green  | GND        | GND       |
+|    3     | +5V      |⬛️ black |🟥 red    | \+5V (Vin) | \+5V (5V pin) |
+|    4     | AC TX    |⬜️ white |🟦 blue   | 32 (RX)    | GPIO12 / D6 (RX) |
+|    5     | –        |🟪 pink  |🟨 yellow | **do NOT use** | **do NOT use** |
 
 </p>
 
@@ -103,14 +107,20 @@ The matching connector is JST PA2.0 ([Aliexpress](https://www.aliexpress.com/ite
 
 ### ESP32 (WROOM 32D)
 
-   ![schema](/images/schema.jpg)
+<p align="center"><img src="images/wiring-esp32.svg" width="90%"></p>
 
    Please pay attention to correctly wire the level shifter - it must have both High Voltage (5V and GND from the AC unit) and Low Voltage (3.3V and GND from ESP) connected.
 
 
+   Example build:
+
    ![adapter](/images/adapter.jpg)
 
 ### ESP8266 (Lolin D1 mini)
+
+<p align="center"><img src="images/wiring-esp8266.svg" width="90%"></p>
+
+   Example build:
 
    ![d1_mini](/images/D1_mini.jpg)
 
@@ -121,7 +131,7 @@ The matching connector is JST PA2.0 ([Aliexpress](https://www.aliexpress.com/ite
 * Do not add `web_server`. It is the biggest memory user on an ESP8266, and Home Assistant does not need it. `captive_portal` is fine, because it runs only while the fallback hotspot is active.
 * Leave out other optional components you do not need (`prometheus`, `mqtt` next to `api`, extra sensors).
 * Keep `logger` at `INFO` or lower. `DEBUG` formats many more messages for every log client.
-* Limit API connections: `api: max_connections: 2`.
+* Limit API connections: `api: max_connections: 3`. Home Assistant takes one, and every open ESPHome log window takes another. With 2, Home Assistant can be refused while a log window is open ([#78](https://github.com/pedobry/esphome_toshiba_suzumi/issues/78)).
 
 To check the free memory, add the `debug` component with the `free` and `block` (largest free block) sensors. If the largest block keeps dropping toward 2–4 KB, the device is running out of memory. If you need `web_server` or many extra components, use an ESP32.
 
@@ -483,6 +493,24 @@ sensor:
 ```
 
 Replace `880` with your unit's rated power input in watts (check the datasheet). You can then use the [HA Riemann sum integral integration](https://www.home-assistant.io/integrations/integration/) to track energy consumption over time.
+
+## Troubleshooting
+
+### No communication with the unit
+
+Most communication problems come from the wiring, not from the software. Typical signs:
+
+* Nothing works and the entities stay empty. After `Sending handshake...` the log shows `No unit identity; loading basic status without diagnostics`, then the keepalive failures below, and the handshake starts again. At `VERBOSE` (see [Reporting an issue](#reporting-an-issue)) there are `Sending:` lines but no `Received:` lines.
+* Commands from Home Assistant work, but changes made with the IR remote never show up, the room temperature stays empty and the log shows `Keepalive Get EPC=0x80 failed (n/5)` and `Keepalive failed 5 times; restarting handshake`. The ESP can send, but nothing comes back from the unit.
+* Frequent `Received invalid message checksum` warnings: a bad contact or noise on the line, or wrong UART settings.
+
+What to check, with the AC unit disconnected from mains power:
+
+1. **TX and RX not swapped.** ESP TX goes to CN22 pin 1 (AC RX), ESP RX comes from CN22 pin 4 (AC TX). On the level shifter, the HV and LV pins of one channel must carry the same signal (e.g. HV1 ↔ LV1). If in doubt, swap `tx_pin` and `rx_pin` in the YAML; it does no harm.
+2. **The pin numbers, not the wire colours** (see [Pinout](#pinout)). With the unit powered, pins 1, 3 and 4 read 5 V against pin 2.
+3. **Loose contacts.** A DuPont pin sitting half loose on the AC TX wire looks exactly like a software problem: commands still work, nothing comes back, and the idle voltage on the RX pin can still be normal ([#78](https://github.com/pedobry/esphome_toshiba_suzumi/issues/78)). Push every pin in firmly or solder the connections.
+4. **The level shifter is powered on both sides**: HV and GND from the AC unit, LV from the ESP 3.3 V, and the ground shared.
+5. **UART settings**: `baud_rate: 9600`, `parity: EVEN`. On an ESP8266, do not use the boot strapping pins (see [ESP8266](#esp8266-lolin-d1-mini)).
 
 ## Reporting an issue
 
