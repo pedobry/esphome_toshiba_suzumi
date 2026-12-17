@@ -87,7 +87,9 @@ Newer units: Shorai Curve RAS-B10P2KVSG, RAS-B13P2KVSG (built-in module WRE-T00B
 
 ### Pinout
 
-AC unit has a wifi connector CN22 with an extension cable. The wire colours differ between units, even of the same model and with the same Wi-Fi module (probably by the market the unit was made for): most cables are pink and blue, some are black, green, red, blue and yellow (a Shorai Edge RAS-B13J2KVSG-E, [#78](https://github.com/pedobry/esphome_toshiba_suzumi/issues/78)). **Go by the pin number, not by the colour.** Pin 1 is marked on the board or the connector housing. To check, measure with the unit powered: pins 1, 3 and 4 read 5 V against pin 2, pin 5 reads 0 V.
+AC unit has a wifi connector CN22 with an extension cable. The wire colours differ between units, even of the same model and with the same Wi-Fi module (probably by the market the unit was made for): most cables are pink and blue, some are black, green, red, blue and yellow (a Shorai Edge RAS-B13J2KVSG-E, [#78](https://github.com/pedobry/esphome_toshiba_suzumi/issues/78)). **Go by the pin number, not by the colour.** Pin 1 is marked on the board or the connector housing. Looking into the opening of the connector in the unit with the latch on the left, pin 1 is at the top (photo below); with the latch at the bottom, pin 1 is on the left (drawing below). To check, measure with the unit powered: pins 1, 3 and 4 read 5 V against pin 2, pin 5 reads 0 V.
+
+<p align="center"><img src="images/cn22-connector-photo.jpg" width="50%"></p>
 
 <p align="center"><img src="images/cn22-5pin-pinout.svg" width="80%"></p>
 
